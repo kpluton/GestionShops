@@ -1,0 +1,75 @@
+# .gitignore
+
+__KP__/
+__KP__/DRF Int Script/
+__KP__/HTTP_CLIENT/
+__KP__/HTTP_CLIENT/MEDIA/
+
+# Base de données
+DATABASE.sqlite3
+DATABASE.sqlite3-journal
+
+# === OS & Éditeurs ===
+# Windows
+Thumbs.db
+desktop.ini
+*.lnk
+
+# Linux / macOS
+.DS_Store
+*~
+.nfs*
+
+# PyCharm
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# === Environnements virtuels ===
+# Les trois noms les plus courants
+venv/
+env/
+.venv/
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+htmlcov/
+build/
+dist/
+*.egg
+*.whl
+.pytest_cache/
+.coverage
+.tox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# === Django ===
+*.log
+*.pot
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+media/
+staticfiles/
+
+# === Secrets ===
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# === Sauvegardes & artefacts divers ===
+*.bak
+*.tmp
+*.swp
+*.swo
+*~

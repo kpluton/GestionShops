@@ -1,0 +1,4 @@
+-r base.txt
+
+ipython                 # Pour un shell interactif amélioré
+django-debug-toolbar    # Outil de débogage très utile

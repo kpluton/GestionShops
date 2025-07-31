@@ -1,0 +1,9 @@
+-r base.txt
+
+# Testing
+pytest>=7.0
+pytest-django>=4.8
+pytest-cov>=4.0
+pytest-mock>=3.10
+factory-boy>=3.3
+freezegun>=1.2
