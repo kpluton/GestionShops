@@ -21,6 +21,8 @@ WEB_URLS = [
 # API URLs
 API_URLS = [
     path('api/v1/users/', include('apps._accounts_user.api.urls')),
+    path('api/v1/', include('apps._accounts_auth.urls')),
+    path('api/v1/', include('apps._accounts_profile.urls')),
 ]
 
 urlpatterns = SWAGGER_URLS + WEB_URLS + API_URLS

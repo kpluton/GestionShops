@@ -26,8 +26,17 @@ else
     APP_NAME="$DEFAULT_APP_NAME"
 fi
 
+DEFAULT_TEST_MODEL_BASENAME=$APP_NAME
+read -p "Définir le models de base sans vide [$DEFAULT_TEST_MODEL_BASENAME] : " USER_INPUT_TEST_MODEL_BASENAME
+if [ -n "$USER_INPUT_TEST_MODEL_BASENAME" ]; then
+    TEST_MODEL_BASENAME="$USER_INPUT_TEST_MODEL_BASENAME"
+else
+    TEST_MODEL_BASENAME="$DEFAULT_TEST_MODEL_BASENAME"
+fi
+
 # Convertir le contenu de PROJECT_DIR en minuscules
 APP_NAME_MINISCULE="${APP_NAME,,}"
+TEST_MODEL_BASENAME_MINISCULE="${TEST_MODEL_BASENAME,,}"
 
 echo "🚀 Création de l'APP '$APP_NAME' dans le projet"
 echo "✅ Assurez-vous que Python $PYTHON_VERSION et pip sont bien installés."
@@ -59,7 +68,11 @@ mv $APP_NAME apps/
 rm apps/$APP_NAME/tests.py
 mkdir -p apps/$APP_NAME/api apps/$APP_NAME/tests apps/$APP_NAME/management/commands
 touch apps/$APP_NAME/urls.py apps/$APP_NAME/api/__init__.py apps/$APP_NAME/tests/factories.py
-touch apps/$APP_NAME/tests/{test_models.py,test_serializers.py,test_permissions.py,test_views.py}
+
+touch apps/$APP_NAME/tests/test_"$TEST_MODEL_BASENAME_MINISCULE"_models.py
+touch apps/$APP_NAME/tests/test_"$TEST_MODEL_BASENAME_MINISCULE"_serializers.py
+touch apps/$APP_NAME/tests/test_"$TEST_MODEL_BASENAME_MINISCULE"_permissions.py
+touch apps/$APP_NAME/tests/test_"$TEST_MODEL_BASENAME_MINISCULE"_views.py
 
 # --- 5. Création des fichiers du projet ---
 echo " "

@@ -19,16 +19,18 @@ class IsAuthenticatedUser(BasePermission):
     Vérifie si l'utilisateur est authentifié.
     Peut être utilisé seul pour les vues nécessitant juste une connexion.
     """
+
     def has_permission(self, request, view):
         return request.user and request.user.is_authenticated
 
 
 class IsSuperAdmin(BasePermission):
     """Super-admin (groupe) ou superuser Django."""
+
     def has_permission(self, request, view):
         user = request.user
         return user.is_authenticated and (
-            user.is_superuser or user.groups.filter(name='super-admin').exists()
+                user.is_superuser or user.groups.filter(name='super-admin').exists()
         )
 
     def has_object_permission(self, request, view, obj):
@@ -37,12 +39,14 @@ class IsSuperAdmin(BasePermission):
 
 class IsStaff(BasePermission):
     """Membre du staff Django (is_staff=True)."""
+
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.is_staff
 
 
 class IsMarchand(BasePermission):
     """Utilisateur portant le groupe « marchand »."""
+
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.groups.filter(name='marchand').exists()
 
@@ -51,31 +55,40 @@ class IsMarchand(BasePermission):
         return obj.groups.filter(name='vendeur').exists() and obj.created_by == request.user
 
 
-class IsSelf(BasePermission):
+class IsOwner(BasePermission):
     """L’utilisateur peut agir sur lui-même."""
+
     def has_object_permission(self, request, view, obj):
-        return request.user == obj
+        if request.user.is_authenticated:
+            if request.user.is_superuser or request.user.is_super_admin:
+                return True
+            return (
+                    obj.groups.filter(name='marchand').exists()
+                    and obj.user.created_by == request.user
+            )
+        return False
 
 
 class CanCreateMerchant(BasePermission):
     """
     Seuls staff peuvent créer/modifier un marchand.
     """
+
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:
             return True
         role = request.data.get("role")
         return (
-            role == "marchand"
-            and request.user.is_authenticated
-            and request.user.is_staff
+                role == "marchand"
+                and request.user.is_authenticated
+                and request.user.is_staff
         )
 
     def has_object_permission(self, request, view, obj):
         return (
-            obj.groups.filter(name='marchand').exists()
-            and request.user.is_authenticated
-            and request.user.is_staff
+                obj.groups.filter(name='marchand').exists()
+                and request.user.is_authenticated
+                and request.user.is_staff
         )
 
 
@@ -83,22 +96,23 @@ class CanCreateSeller(BasePermission):
     """
     Seuls les marchands peuvent créer un vendeur.
     """
+
     def has_permission(self, request, view):
         if request.method in SAFE_METHODS:
             return True
         role = request.data.get("role")
         return (
-            role == "vendeur"
-            and request.user.is_authenticated
-            and request.user.groups.filter(name='marchand').exists()
+                role == "vendeur"
+                and request.user.is_authenticated
+                and request.user.groups.filter(name='marchand').exists()
         )
 
     def has_object_permission(self, request, view, obj):
         return (
-            obj.groups.filter(name='vendeur').exists()
-            and request.user.is_authenticated
-            and request.user.groups.filter(name='marchand').exists()
-            and obj.created_by == request.user
+                obj.groups.filter(name='vendeur').exists()
+                and request.user.is_authenticated
+                and request.user.groups.filter(name='marchand').exists()
+                and obj.created_by == request.user
         )
 
 
@@ -109,6 +123,7 @@ class CanUpdateProfile(BasePermission):
     Un staff peut modifier les marchands.
     Un marchand peut modifier ses vendeurs (created_by = lui-même et groupe 'vendeur').
     """
+
     def has_object_permission(self, request, view, obj):
         user = request.user
         if not user.is_authenticated:
@@ -129,9 +144,9 @@ class CanUpdateProfile(BasePermission):
         # Marchand peut modifier ses vendeurs (vérification stricte)
         if obj.groups.filter(name='vendeur').exists():
             return (
-                user.groups.filter(name='marchand').exists()
-                and hasattr(obj, 'created_by')
-                and obj.created_by == user
+                    user.groups.filter(name='marchand').exists()
+                    and hasattr(obj, 'created_by')
+                    and obj.created_by == user
             )
 
         return False
@@ -141,6 +156,7 @@ class CanDeleteUser(BasePermission):
     """
     Suppression : super-admin uniquement, ou marchand pour ses vendeurs.
     """
+
     def has_object_permission(self, request, view, obj):
         user = request.user
         if not user.is_authenticated:
@@ -161,8 +177,9 @@ class CanChangePassword(BasePermission):
     """
     Changer le mot de passe : soi-même ou super-admin.
     """
+
     def has_object_permission(self, request, view, obj):
         user = request.user
         return user.is_authenticated and (
-            user == obj or user.is_superuser or user.groups.filter(name='super-admin').exists()
+                user == obj or user.is_superuser or user.groups.filter(name='super-admin').exists()
         )

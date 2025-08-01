@@ -7,26 +7,15 @@ from rest_framework import generics, status, views
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .permissions import (
-    CanUpdateProfile, IsSuperAdmin, CanCreateMerchant, CanCreateSeller, CanDeleteUser, CanChangePassword
-)
-from .serializers import (
-    UserSerializer,
-    UserCreateSerializer,
-    UserUpdateSerializer,
-    UserChangePasswordSerializer,
-)
+from . import permissions
+from . import serializers
 
 User = get_user_model()
 
 
-class UserChangePhotoView(generics.GenericAPIView):
-    pass
-
-
 class UserListView(generics.ListAPIView):
     queryset = User.objects.all()
-    serializer_class = UserSerializer
+    serializer_class = serializers.UserSerializer
     permission_classes = [IsAuthenticated]
     ordering = ['-date_joined']
 
@@ -38,16 +27,16 @@ class UserCreateView(generics.CreateAPIView):
     - marchand  → peut créer des vendeurs
     """
     queryset = User.objects.all()
-    serializer_class = UserCreateSerializer
+    serializer_class = serializers.UserCreateSerializer
 
     def get_permissions(self):
         role = self.request.data.get("role")
         if role == "marchand":
-            permission_classes = [IsAuthenticated, CanCreateMerchant]
+            permission_classes = [IsAuthenticated, permissions.CanCreateMerchant]
         elif role == "vendeur":
-            permission_classes = [IsAuthenticated, CanCreateSeller]
+            permission_classes = [IsAuthenticated, permissions.CanCreateSeller]
         else:
-            permission_classes = [IsAuthenticated, IsSuperAdmin]
+            permission_classes = [IsAuthenticated, permissions.IsSuperAdmin]
         return [permission() for permission in permission_classes]
 
     def perform_create(self, serializer):
@@ -63,7 +52,7 @@ class UserCreateView(generics.CreateAPIView):
 
 class UserDetailView(generics.RetrieveAPIView):
     queryset = User.objects.all()
-    serializer_class = UserSerializer
+    serializer_class = serializers.UserSerializer
     permission_classes = [IsAuthenticated]
 
 
@@ -76,14 +65,19 @@ class UserUpdateView(generics.UpdateAPIView):
     - tout user connecté      → lui-même
     """
     queryset = User.objects.all()
-    serializer_class = UserUpdateSerializer
-    permission_classes = [IsAuthenticated, CanUpdateProfile]
+    serializer_class = serializers.UserUpdateSerializer
+    permission_classes = [IsAuthenticated, permissions.CanUpdateProfile]
 
     def update(self, request, *args, **kwargs):
         # Empêcher la mise à jour du mot de passe via cette route
+        if 'photo' in request.data:
+            return Response(
+                {'photo': 'Utilisez le endpoint user-change-photo pour modifier la photo'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         if 'password' in request.data:
             return Response(
-                {'password': 'Utilisez le endpoint change-password pour modifier le mot de passe'},
+                {'password': 'Utilisez le endpoint user-change-password pour modifier le mot de passe'},
                 status=status.HTTP_400_BAD_REQUEST
             )
         return super().update(request, *args, **kwargs)
@@ -96,8 +90,8 @@ class UserDeleteView(generics.DestroyAPIView):
     - marchand                → ses vendeurs
     """
     queryset = User.objects.all()
-    serializer_class = UserSerializer
-    permission_classes = [IsAuthenticated, CanDeleteUser]
+    serializer_class = serializers.UserSerializer
+    permission_classes = [IsAuthenticated, permissions.CanDeleteUser]
 
     def destroy(self, request, *args, **kwargs):
         target = self.get_object()
@@ -118,14 +112,14 @@ class UserDeleteView(generics.DestroyAPIView):
         return super().destroy(request, *args, **kwargs)
 
 
-class UserChangePasswordView(views.APIView):
+class UserChangePhotoView(views.APIView):
     """
-    POST /api/users/<id>/change-password/
+    POST /api/users/<id>/change/photo/
     - super-admin / superuser
     - l'utilisateur lui-même
     """
-    permission_classes = [IsAuthenticated, CanChangePassword]
-    serializer_class = UserChangePasswordSerializer
+    permission_classes = [IsAuthenticated, permissions.IsOwner]
+    serializer_class = serializers.UserChangePhotoSerializer
 
     def post(self, request, pk):
         try:
@@ -136,7 +130,43 @@ class UserChangePasswordView(views.APIView):
             )
 
         # Utilisation de la permission CanChangePassword
-        permission = CanChangePassword()
+        permission = permissions.CanChangePassword()
+        if not permission.has_object_permission(request, None, target):
+            return Response(
+                {"detail": "Permission refusée"}, status=status.HTTP_403_FORBIDDEN
+            )
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = request.user
+        user.photo = serializer.validated_data['photo']
+        user.save()
+
+        return Response({
+            'detail': 'Photo de profil mise à jour',
+            'photo_url': user.photo.url if user.photo else None
+        }, status=status.HTTP_200_OK)
+
+
+class UserChangePasswordView(views.APIView):
+    """
+    POST /api/users/<id>/change/password/
+    - super-admin / superuser
+    - l'utilisateur lui-même
+    """
+    permission_classes = [IsAuthenticated, permissions.CanChangePassword]
+    serializer_class = serializers.UserChangePasswordSerializer
+
+    def post(self, request, pk):
+        try:
+            target = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            return Response(
+                {"detail": "Utilisateur non trouvé"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Utilisation de la permission CanChangePassword
+        permission = permissions.CanChangePassword()
         if not permission.has_object_permission(request, None, target):
             return Response(
                 {"detail": "Permission refusée"}, status=status.HTTP_403_FORBIDDEN
